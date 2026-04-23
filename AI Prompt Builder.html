@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VCE English — AI Prompt Builder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue: #1d4ed8;
+      --blue-dark: #1e40af;
+      --blue-light: #dbeafe;
+      --blue-mid: #93c5fd;
+      --gray-50: #f9fafb;
+      --gray-100: #f3f4f6;
+      --gray-200: #e5e7eb;
+      --gray-300: #d1d5db;
+      --gray-500: #6b7280;
+      --gray-700: #374151;
+      --gray-900: #111827;
+      --amber: #92400e;
+      --amber-light: #fef3c7;
+      --green: #059669;
+      --teal: #0f766e;
+      --teal-light: #ccfbf1;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--gray-50);
+      color: var(--gray-900);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--blue);
+      color: white;
+      padding: 1.5rem 2rem;
+    }
+
+    header h1 { font-size: 1.4rem; font-weight: 700; margin-bottom: 0.3rem; }
+    header p { font-size: 0.875rem; opacity: 0.85; max-width: 680px; }
+
+    main {
+      max-width: 840px;
+      margin: 2rem auto;
+      padding: 0 1.5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    .card {
+      background: white;
+      border-radius: 10px;
+      border: 1px solid var(--gray-200);
+      padding: 1.5rem;
+    }
+
+    .step-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--blue);
+      margin-bottom: 0.4rem;
+    }
+
+    .card > h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 1.1rem;
+      color: var(--gray-900);
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.9rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--gray-700);
+      letter-spacing: 0.01em;
+    }
+
+    label .optional {
+      font-weight: 400;
+      color: var(--gray-500);
+    }
+
+    input[type="text"], textarea {
+      border: 1px solid var(--gray-300);
+      border-radius: 6px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.875rem;
+      font-family: inherit;
+      color: var(--gray-900);
+      background: white;
+      width: 100%;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    input[type="text"]:focus, textarea:focus {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.1);
+    }
+
+    textarea { resize: vertical; min-height: 90px; line-height: 1.55; }
+    textarea.tall { min-height: 150px; }
+    textarea.piece { min-height: 220px; }
+
+    .divider { height: 1px; background: var(--gray-200); margin: 1.1rem 0; }
+
+    /* Section subtitle inside a card */
+    .subsection-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gray-500);
+      margin-bottom: 0.5rem;
+    }
+
+    .subsection-note {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+      margin-bottom: 0.75rem;
+      line-height: 1.4;
+    }
+
+    /* Toggle button groups */
+    .toggle-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 1rem;
+    }
+
+    .toggle-group {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .toggle-btn {
+      padding: 0.35rem 0.85rem;
+      border: 1px solid var(--gray-300);
+      border-radius: 20px;
+      background: white;
+      font-size: 0.825rem;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--gray-700);
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .toggle-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    .toggle-btn.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: white;
+    }
+
+    /* Checkbox */
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+      font-size: 0.825rem;
+      color: var(--gray-700);
+      cursor: pointer;
+      line-height: 1.4;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin-top: 2px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Category grid */
+    .category-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+
+    .cat-btn {
+      padding: 0.55rem 0.85rem;
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      background: white;
+      font-size: 0.825rem;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--gray-700);
+      text-align: left;
+      line-height: 1.3;
+      transition: all 0.15s;
+    }
+
+    .cat-btn:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-light); }
+
+    .cat-btn.active {
+      border-color: var(--blue);
+      background: var(--blue-light);
+      color: var(--blue);
+      font-weight: 600;
+    }
+
+    .cat-when {
+      font-size: 0.8rem;
+      color: var(--gray-700);
+      background: var(--gray-50);
+      border-left: 3px solid var(--blue-mid);
+      border-radius: 0 6px 6px 0;
+      padding: 0.6rem 0.85rem;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    /* Prompt cards */
+    .prompt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .prompt-card {
+      border: 1px solid var(--gray-200);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      background: white;
+    }
+
+    .prompt-card:hover { border-color: var(--blue); }
+
+    .prompt-card.active {
+      border-color: var(--blue);
+      background: var(--blue-light);
+    }
+
+    .prompt-card-label {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--gray-900);
+      margin-bottom: 0.15rem;
+    }
+
+    .prompt-card.active .prompt-card-label { color: var(--blue); }
+
+    .prompt-card-desc {
+      font-size: 0.8rem;
+      color: var(--gray-500);
+    }
+
+    /* Input section */
+    #inputs-card { display: none; }
+
+    .input-field { margin-bottom: 1rem; }
+    .input-field:last-child { margin-bottom: 0; }
+
+    .attempt-note {
+      font-size: 0.775rem;
+      color: var(--amber);
+      background: var(--amber-light);
+      border-radius: 5px;
+      padding: 0.4rem 0.65rem;
+      margin-top: 0.3rem;
+    }
+
+    .privacy-note {
+      font-size: 0.775rem;
+      color: var(--gray-500);
+      margin-top: 0.4rem;
+    }
+
+    .context-check-note {
+      font-size: 0.8rem;
+      color: var(--teal);
+      background: var(--teal-light);
+      border-radius: 6px;
+      padding: 0.55rem 0.8rem;
+      margin-top: 0.75rem;
+      line-height: 1.4;
+    }
+
+    /* Output */
+    .output-box {
+      background: #f0f7ff;
+      border: 1px solid var(--blue-mid);
+      border-radius: 8px;
+      padding: 1.25rem;
+      font-size: 0.825rem;
+      white-space: pre-wrap;
+      font-family: 'Menlo', 'Consolas', 'Monaco', monospace;
+      color: var(--gray-900);
+      line-height: 1.65;
+      min-height: 120px;
+      word-break: break-word;
+    }
+
+    .output-placeholder {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-style: italic;
+      color: var(--gray-500);
+    }
+
+    .output-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-top: 0.85rem;
+    }
+
+    .copy-btn {
+      padding: 0.55rem 1.35rem;
+      background: var(--blue);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.15s;
+    }
+
+    .copy-btn:hover { background: var(--blue-dark); }
+    .copy-btn.copied { background: var(--green); }
+
+    .output-hint {
+      font-size: 0.775rem;
+      color: var(--gray-500);
+    }
+
+    @media (max-width: 580px) {
+      .field-grid, .category-grid { grid-template-columns: 1fr; }
+      header { padding: 1.25rem 1.25rem; }
+      main { padding: 0 1rem 3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>VCE English — AI Prompt Builder</h1>
+  <p>Fill in your piece details, paste your draft, choose what you want feedback on, then copy the assembled prompt into Claude or ChatGPT.</p>
+</header>
+
+<main>
+
+  <!-- STEP 1: Your piece -->
+  <div class="card">
+    <div class="step-label">Step 1</div>
+    <h2>Your piece</h2>
+
+    <div class="field-grid" style="margin-bottom: 0.9rem;">
+      <div class="field">
+        <label for="ctx-form">Form</label>
+        <input type="text" id="ctx-form" placeholder="e.g. personal essay, speech, prose poem, open letter" />
+      </div>
+      <div class="field">
+        <label for="ctx-issue">Issue / theme</label>
+        <input type="text" id="ctx-issue" placeholder="e.g. climate inaction, housing affordability" />
+      </div>
+      <div class="field">
+        <label for="ctx-audience">Intended audience</label>
+        <input type="text" id="ctx-audience" placeholder="e.g. people sceptical of youth activism" />
+      </div>
+      <div class="field">
+        <label for="ctx-tone">Intended tone</label>
+        <input type="text" id="ctx-tone" placeholder="e.g. controlled grief, urgent calm, ironic detachment" />
+      </div>
+    </div>
+
+    <div class="toggle-row" style="margin-bottom: 0;">
+      <label>Where are you in the process?</label>
+      <div class="toggle-group" id="tg-stage">
+        <button class="toggle-btn" data-value="brainstorming">Brainstorming</button>
+        <button class="toggle-btn active" data-value="drafting">Drafting</button>
+        <button class="toggle-btn" data-value="polishing">Polishing a near-final draft</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field" style="margin-bottom: 0.4rem;">
+      <label for="piece-text">Paste your piece</label>
+      <textarea class="piece" id="piece-text" placeholder="Paste your full draft here. It will be included in every prompt you generate so you don't have to paste it separately into Claude or ChatGPT."></textarea>
+      <p class="privacy-note">Privacy: de-identify real names, locations, and personal details before pasting.</p>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="subsection-label">Piece context <span style="font-weight:400; text-transform:none; letter-spacing:0;">(optional)</span></div>
+    <p class="subsection-note">Fill in what your piece is about situationally — where it takes place, who it centres on, why. Every prompt will automatically include a check on whether these are clear to a reader who doesn't already know the context.</p>
+
+    <div class="field-grid">
+      <div class="field">
+        <label for="ctx-setting">Setting / where and when <span class="optional">(if relevant)</span></label>
+        <input type="text" id="ctx-setting" placeholder="e.g. a regional town in drought, suburban Melbourne 2020" />
+      </div>
+      <div class="field">
+        <label for="ctx-who">Who it's centred on</label>
+        <input type="text" id="ctx-who" placeholder="e.g. a teenage girl, a first-generation immigrant family" />
+      </div>
+      <div class="field" style="grid-column: 1 / -1;">
+        <label for="ctx-situation">The situation or event — what is happening and why</label>
+        <input type="text" id="ctx-situation" placeholder="e.g. a young person refusing to leave their flood-damaged home as authorities demand evacuation" />
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: Feedback preferences -->
+  <div class="card">
+    <div class="step-label">Step 2</div>
+    <h2>Feedback preferences</h2>
+
+    <div class="toggle-row">
+      <label>Volume of feedback</label>
+      <div class="toggle-group" id="tg-volume">
+        <button class="toggle-btn" data-value="one">One key insight only</button>
+        <button class="toggle-btn active" data-value="brief">Brief — 2 or 3 points</button>
+        <button class="toggle-btn" data-value="thorough">Thorough — full analysis</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <label>Feedback level</label>
+      <div class="toggle-group" id="tg-level">
+        <button class="toggle-btn active" data-value="a">Plain — no jargon</button>
+        <button class="toggle-btn" data-value="b">Moderate — terms explained</button>
+        <button class="toggle-btn" data-value="c">Analytical — VCAA metalanguage</button>
+      </div>
+    </div>
+
+    <div class="toggle-row">
+      <label>Feedback approach</label>
+      <div class="toggle-group" id="tg-approach">
+        <button class="toggle-btn" data-value="strengths-first">Strengths first</button>
+        <button class="toggle-btn active" data-value="balanced">Balanced</button>
+        <button class="toggle-btn" data-value="problems-first">Problems first</button>
+      </div>
+    </div>
+
+    <label class="checkbox-row" style="margin-top: 0.25rem;">
+      <input type="checkbox" id="chk-questions" />
+      <span>Question-only mode &mdash; AI only asks questions, never gives direct advice or conclusions</span>
+    </label>
+  </div>
+
+  <!-- STEP 3: Choose targeted feedback -->
+  <div class="card">
+    <div class="step-label">Step 3</div>
+    <h2>Choose targeted feedback</h2>
+
+    <div class="category-grid" id="cat-grid">
+      <!-- populated by JS -->
+    </div>
+
+    <div class="cat-when" id="cat-when"></div>
+
+    <div class="prompt-list" id="prompt-list">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- STEP 4: Additional details (dynamic) -->
+  <div class="card" id="inputs-card">
+    <div class="step-label">Step 4</div>
+    <h2>Additional details</h2>
+    <div id="inputs-body">
+      <!-- populated by JS -->
+    </div>
+  </div>
+
+  <!-- STEP 5: Generated prompt -->
+  <div class="card">
+    <div class="step-label">Step 5</div>
+    <h2>Your generated prompt</h2>
+    <p style="font-size: 0.825rem; color: var(--gray-500); margin-bottom: 1rem;">Copy this and paste it into Claude or ChatGPT. Your piece, context, and all instructions are already built in.</p>
+    <div class="output-box" id="output">
+      <span class="output-placeholder">Select a feedback type above — your assembled prompt will appear here.</span>
+    </div>
+    <div class="output-actions">
+      <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">Copy prompt</button>
+      <span class="output-hint" id="copy-hint"></span>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─────────────────────────────────────────────────────────────
+// PROMPT DATA
+// ─────────────────────────────────────────────────────────────
+
+const CATS = [
+  {
+    id: 'style',
+    name: 'Analysing Style',
+    when: 'Use when you want to understand how a writer achieves a particular effect, so you can adapt their techniques rather than copy them.',
+    prompts: [
+      {
+        id: 'style-a',
+        label: 'A — Full framework analysis',
+        desc: 'Break down a passage using Field, Tenor, and Mode.',
+        fields: [
+          { id: 'excerpt', label: 'Paste the excerpt you want analysed', type: 'textarea', tall: true, required: true, placeholder: 'Paste the passage from your mentor text here...' }
+        ],
+        build: (c, f) =>
+`Analyse the following excerpt using Field (subject matter, vocabulary choices), Tenor (writer–reader relationship, pronouns, tone shifts, how the writer positions the audience), and Mode (sentence length, repetition, rhetorical devices, information flow). For each, identify the specific language choices creating those effects.
+
+[EXCERPT]
+${f.excerpt || '[paste your excerpt]'}`
+      },
+      {
+        id: 'style-b',
+        label: 'B — Authority and intimacy',
+        desc: 'How does the writer establish authority and intimacy at the same time?',
+        fields: [
+          { id: 'excerpt', label: 'Paste the excerpt you want analysed', type: 'textarea', tall: true, required: true, placeholder: 'Paste the passage here...' }
+        ],
+        build: (c, f) =>
+`How does the writer in this passage establish authority and intimacy at the same time? Break your answer down by Field, Tenor, and Mode. Identify the specific choices that create each effect.
+
+[EXCERPT]
+${f.excerpt || '[paste your excerpt]'}`
+      },
+      {
+        id: 'style-c',
+        label: 'C — Tone learning',
+        desc: 'What can you learn from how a writer achieves your intended tone?',
+        fields: [
+          { id: 'excerpt', label: 'Paste a passage from a writer who achieves a similar tone to what you\'re aiming for', type: 'textarea', tall: true, required: true, placeholder: 'Paste the passage here...' }
+        ],
+        build: (c, f) =>
+`My piece aims for a tone of ${c.tone || '[your intended tone]'}. Here is a passage from a writer who achieves something similar. Using Field, Tenor, and Mode, what can I learn from how they do it?
+
+[EXCERPT]
+${f.excerpt || '[paste your excerpt]'}`
+      }
+    ]
+  },
+
+  {
+    id: 'devices',
+    name: 'Developing Literary Devices',
+    when: 'Use when you want ideas for how imagery, metaphor, or structure could work in your piece. Not when you want the AI to produce finished writing.',
+    prompts: [
+      {
+        id: 'devices-a',
+        label: 'A — Recurring metaphor',
+        desc: 'Get ideas for a metaphor that could develop structurally across your whole piece.',
+        fields: [],
+        build: (c, f) =>
+`My piece is about ${c.issue || '[your issue/theme]'}. Looking at my piece, suggest a recurring metaphor that could develop across it without becoming heavy-handed. Describe what it could do structurally and why it might resonate — don't write it for me.`
+      },
+      {
+        id: 'devices-b',
+        label: 'B — Symbolic possibilities',
+        desc: 'Explore three directions a specific image or object could take.',
+        fields: [
+          { id: 'symbol', label: 'What image or object do you want to explore?', type: 'text', required: true, placeholder: 'e.g. a dying tree, a fence, a discarded uniform...' }
+        ],
+        build: (c, f) =>
+`What are some symbolic possibilities for ${f.symbol || '[your image or object]'} in a piece about ${c.issue || '[your issue]'}? Give me three different directions it could go in, and what each would emphasise.`
+      },
+      {
+        id: 'devices-c',
+        label: 'C — Foreshadowing',
+        desc: 'How to plant foreshadowing early without making it obvious.',
+        fields: [
+          { id: 'notes', label: 'What do you want to foreshadow? Describe it briefly.', type: 'textarea', required: true, placeholder: 'e.g. I want to hint early that the narrator will eventually break from their community...' }
+        ],
+        build: (c, f) =>
+`I want to use foreshadowing in my ${c.form || 'piece'} about ${c.issue || '[your issue]'}. ${f.notes || '[describe what you want to foreshadow]'} Suggest three ways I could plant it early without making it obvious. Describe the technique — don't draft the lines.`
+      }
+    ]
+  },
+
+  {
+    id: 'structure',
+    name: 'Structuring Your Piece',
+    when: 'Use when you\'re working out how to organise your ideas — not when you want a template to fill in.',
+    prompts: [
+      {
+        id: 'structure-a',
+        label: 'A — Strengths and risks',
+        desc: 'What are the strengths and risks of your current structure for your intended reader?',
+        fields: [
+          { id: 'notes', label: 'Describe your current structure or outline', type: 'textarea', required: true, placeholder: 'e.g. I open with a personal scene, then move to the broader argument, then close with...' }
+        ],
+        build: (c, f) =>
+`Here is my current structure:
+${f.notes || '[describe your structure]'}
+
+What are the strengths of this approach for a reader who is ${c.audience || '[your intended audience]'}? What are the risks?`
+      },
+      {
+        id: 'structure-b',
+        label: 'B — Structure that reinforces meaning',
+        desc: 'Suggest approaches where the form itself carries the argument.',
+        fields: [],
+        build: (c, f) =>
+`I'm writing a ${c.form || '[form]'} about ${c.issue || '[issue]'}. I want the structure itself to reinforce the piece's meaning. Suggest two or three structural approaches that could do that, and explain why each might work.`
+      },
+      {
+        id: 'structure-c',
+        label: 'C — Restructuring around a central element',
+        desc: 'What would change if you built the piece around something other than chronology?',
+        fields: [
+          { id: 'element', label: 'What central element could you restructure around?', type: 'text', required: true, placeholder: 'e.g. a recurring image, a moment of tension, a central question...' }
+        ],
+        build: (c, f) =>
+`My piece currently moves chronologically. What would change, in terms of effect on the reader, if I restructured it around ${f.element || '[central element]'}?`
+      }
+    ]
+  },
+
+  {
+    id: 'improving',
+    name: 'Improving Your Writing',
+    when: 'Use when you have a draft, or part of one, and want targeted feedback. Do not ask for a rewrite.',
+    prompts: [
+      {
+        id: 'improving-a',
+        label: 'A — Stuck? Get a sentence stem',
+        desc: 'Get just the first 3–5 words to start a sentence you\'re stuck on.',
+        fields: [
+          { id: 'notes', label: 'Describe the moment or idea you\'re trying to write', type: 'textarea', required: true, placeholder: 'e.g. I\'m trying to write the transition from the personal anecdote into the broader argument...' },
+          { id: 'attempted', label: 'What have you already tried?', type: 'textarea', required: true, placeholder: 'Describe what you\'ve attempted so far...' }
+        ],
+        build: (c, f) =>
+`I'm stuck on ${f.notes || '[describe the moment]'}. Give me a sentence stem — just the first 3–5 words — and a one-sentence explanation of what the rest of the sentence could do. Don't finish the sentence for me.
+
+What I've already tried: ${f.attempted || '[describe your attempts]'}`
+      },
+      {
+        id: 'improving-b',
+        label: 'B — Tone feedback on a paragraph',
+        desc: 'What specific word choices or rhythm changes would bring a paragraph closer to your intended tone?',
+        fields: [
+          { id: 'excerpt', label: 'Paste the specific paragraph you want feedback on', type: 'textarea', tall: true, required: true, placeholder: 'Paste your paragraph here...' },
+          { id: 'attempted', label: 'What have you already tried or noticed about this paragraph?', type: 'textarea', required: true, placeholder: 'Describe what you\'ve attempted or what isn\'t landing...' }
+        ],
+        build: (c, f) =>
+`Here is a paragraph from my draft. My intended tone is ${c.tone || '[your intended tone]'}. What specific word choices or sentence rhythm changes would bring it closer to that? Give suggestions — don't rewrite it.
+
+What I've already tried: ${f.attempted || '[describe your attempts]'}
+
+[TARGET PARAGRAPH]
+${f.excerpt || '[paste your paragraph]'}`
+      },
+      {
+        id: 'improving-c',
+        label: 'C — Opening line',
+        desc: 'What is your opening line doing for the reader, and what are two directions it could take?',
+        fields: [
+          { id: 'line', label: 'Paste your opening line', type: 'text', required: true, placeholder: 'Type or paste your opening line here...' }
+        ],
+        build: (c, f) =>
+`Here is my opening line: '${f.line || '[paste your opening line]'}.' What is it currently doing for the reader, and what is it not yet doing? What are two directions I could take it?`
+      },
+      {
+        id: 'improving-d',
+        label: 'D — Unstick a problem section',
+        desc: 'What questions should you ask yourself to work through a section that isn\'t landing?',
+        fields: [
+          { id: 'excerpt', label: 'Paste the problem section', type: 'textarea', tall: true, required: true, placeholder: 'Paste the section here...' },
+          { id: 'problem', label: 'What feels wrong about it?', type: 'textarea', required: true, placeholder: 'Describe what isn\'t working...' },
+          { id: 'attempted', label: 'What have you already tried?', type: 'textarea', required: true, placeholder: 'Describe what you\'ve attempted...' }
+        ],
+        build: (c, f) =>
+`I'm struggling with this section. The problem is ${f.problem || '[describe what feels wrong]'}.
+
+What I've already tried: ${f.attempted || '[describe your attempts]'}
+
+What questions should I be asking myself to work through it?
+
+[PROBLEM SECTION]
+${f.excerpt || '[paste your section]'}`
+      },
+      {
+        id: 'improving-e',
+        label: 'E — Dialogue authenticity',
+        desc: 'Does your dialogue feel authentic? What\'s creating any sense of artificiality?',
+        fields: [
+          { id: 'excerpt', label: 'Paste the dialogue', type: 'textarea', tall: true, required: true, placeholder: 'Paste your dialogue here...' }
+        ],
+        build: (c, f) =>
+`Here is a piece of dialogue from my draft. Does it feel authentic? What specifically is creating any sense of artificiality, and how might I address it?
+
+[DIALOGUE]
+${f.excerpt || '[paste your dialogue]'}`
+      }
+    ]
+  },
+
+  {
+    id: 'mentor-compare',
+    name: 'Comparing to a Mentor Text',
+    when: 'Use when you want to check how well your own writing mirrors the techniques you\'ve identified in a mentor text.',
+    prompts: [
+      {
+        id: 'mc-a',
+        label: 'A — Full framework comparison',
+        desc: 'How close is your attempt to the mentor text, using Field, Tenor, and Mode?',
+        fields: [
+          { id: 'mentor', label: 'Paste the mentor text excerpt', type: 'textarea', tall: true, required: true, placeholder: 'Paste the mentor text excerpt here...' },
+          { id: 'excerpt', label: 'Paste the specific section of your writing to compare', type: 'textarea', tall: true, required: true, placeholder: 'Paste your writing here...' }
+        ],
+        build: (c, f) =>
+`Here is an excerpt from my mentor text and my attempt to use a similar technique in my own writing. Using Field, Tenor, and Mode, compare what the mentor text is doing with what my attempt is doing. Where am I close? Where am I missing the mark?
+
+[MENTOR TEXT]
+${f.mentor || '[paste mentor text excerpt]'}
+
+[MY ATTEMPT]
+${f.excerpt || '[paste your writing]'}`
+      },
+      {
+        id: 'mc-b',
+        label: 'B — Specific technique check',
+        desc: 'Is a specific technique landing in your writing the way it does in the mentor text?',
+        fields: [
+          { id: 'technique', label: 'What specific technique are you attempting?', type: 'textarea', required: true, placeholder: 'e.g. pronoun shifts from "I" to "we", short sentences for pacing, metaphorical cohesion...' },
+          { id: 'excerpt', label: 'Paste the specific section of your writing', type: 'textarea', tall: true, required: true, placeholder: 'Paste your writing here...' }
+        ],
+        build: (c, f) =>
+`My mentor text uses ${f.technique || '[describe the technique]'}. Here is my attempt to do something similar. Is the technique landing? What specifically is weakening it?
+
+[MY ATTEMPT]
+${f.excerpt || '[paste your writing]'}`
+      }
+    ]
+  },
+
+  {
+    id: 'audience',
+    name: 'Audience and Effect',
+    when: 'Use when you want to stress-test whether your piece is doing what you intend for a specific reader.',
+    prompts: [
+      {
+        id: 'audience-a',
+        label: 'A — Where will you lose your reader?',
+        desc: 'Where is a sceptical or resistant reader likely to disengage, and why?',
+        fields: [
+          { id: 'excerpt', label: 'Paste a specific section to test', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste a specific section, or leave blank to test your full piece above.' }
+        ],
+        build: (c, f) =>
+`My intended reader is ${c.audience || '[describe your intended reader]'}. Read ${f.excerpt ? 'this section' : 'my piece'} and tell me where I'm likely to lose them and why.${f.excerpt ? '\n\n[SECTION]\n' + f.excerpt : ''}`
+      },
+      {
+        id: 'audience-b',
+        label: 'B — Urgency without preachiness',
+        desc: 'What techniques create urgency in protest writing without tipping into moralising?',
+        fields: [
+          { id: 'excerpt', label: 'Paste a specific section', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste a specific section, or leave blank to evaluate your full piece above.' }
+        ],
+        build: (c, f) =>
+`What techniques do writers use to create urgency in protest literature without tipping into preachiness? Which of those might apply to what I'm doing in ${f.excerpt ? 'this section' : 'my piece'}?${f.excerpt ? '\n\n[SECTION]\n' + f.excerpt : ''}`
+      },
+      {
+        id: 'audience-c',
+        label: 'C — Ending effect',
+        desc: 'What emotional state does your ending leave the reader in? Is that the right one?',
+        fields: [
+          { id: 'excerpt', label: 'Paste your ending', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste your ending, or leave blank to evaluate the ending of your full piece above.' }
+        ],
+        build: (c, f) =>
+`Here is my current ending. What emotional state does it leave the reader in? Is that the effect I should be aiming for, given the rest of the piece?${f.excerpt ? '\n\n[ENDING]\n' + f.excerpt : ''}`
+      }
+    ]
+  },
+
+  {
+    id: 'mentor-find',
+    name: 'Finding a Mentor Text',
+    when: 'Use when the texts you\'ve been given don\'t quite fit your topic, form, or register — and you need to find something more specific.',
+    prompts: [
+      {
+        id: 'mf-a',
+        label: 'A — Suggest mentor texts for my form and register',
+        desc: 'Find published writers whose work matches your form, issue, and tone.',
+        fields: [],
+        build: (c, f) =>
+`I'm writing a ${c.form || '[form]'} about ${c.issue || '[issue]'}. The register I'm aiming for is ${c.tone || '[your intended tone/register]'}. Can you suggest three published writers or specific works that might serve as useful mentor texts for this kind of writing? For each, explain what specifically makes them relevant to what I'm trying to do.`
+      },
+      {
+        id: 'mf-b',
+        label: 'B — Find a text for a specific challenge',
+        desc: 'Who has handled a specific writing challenge you\'re facing?',
+        fields: [
+          { id: 'challenge', label: 'What specific challenge do you need a mentor text for?', type: 'textarea', required: true, placeholder: 'e.g. writing about grief without sentimentality, making a political argument without being didactic...' }
+        ],
+        build: (c, f) =>
+`I'm working on a protest piece and I want a mentor text that handles ${f.challenge || '[your specific challenge]'}. What writers have done this well? Give me enough detail to know whether it's worth tracking down.`
+      },
+      {
+        id: 'mf-c',
+        label: 'C — Who is doing similar work to my draft?',
+        desc: 'Based on your piece, what published writer is working in a similar mode?',
+        fields: [],
+        build: (c, f) =>
+`Based on what I seem to be trying to do in my piece — in terms of tone, form, and purpose — what published writer is doing something similar? What should I read?`
+      },
+      {
+        id: 'mf-d',
+        label: 'D — My given mentor text doesn\'t fit',
+        desc: 'You\'ve been assigned a mentor text that isn\'t quite right — find a better fit.',
+        fields: [
+          { id: 'given', label: 'What mentor text were you given, and why doesn\'t it fit?', type: 'textarea', required: true, placeholder: 'e.g. I\'ve been given Orwell\'s "Politics and the English Language" but my piece is a prose poem, not an essay...' }
+        ],
+        build: (c, f) =>
+`${f.given || '[describe the mentor text and why it doesn\'t fit]'}
+
+My piece: a ${c.form || '[form]'} about ${c.issue || '[issue]'}, aiming for a tone of ${c.tone || '[your tone]'} and addressed to ${c.audience || '[your audience]'}. What would be a more relevant mentor text — ideally something I can find online or access easily?`
+      }
+    ]
+  },
+
+  {
+    id: 'vocab',
+    name: 'Vocabulary and Register',
+    when: 'Use when you want to check word-level choices — register consistency, overused words, clichés, or precision.',
+    prompts: [
+      {
+        id: 'vocab-a',
+        label: 'A — Off-register word choices',
+        desc: 'Identify words that feel out of place for your intended register.',
+        fields: [
+          { id: 'excerpt', label: 'Paste a specific section to check', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste a specific section, or leave blank to check your full piece above.' }
+        ],
+        build: (c, f) =>
+`I'm aiming for a register of ${c.tone || '[your intended tone/register]'}. Identify any word choices in ${f.excerpt ? 'the following section' : 'my piece'} that feel off — too formal, too casual, or too clichéd. For each, explain what it's doing to the register and what direction I might take it — don't rewrite it for me.${f.excerpt ? '\n\n[SECTION]\n' + f.excerpt : ''}`
+      },
+      {
+        id: 'vocab-b',
+        label: 'B — Overused word or phrase',
+        desc: 'What alternatives exist for a word you keep relying on, and what would each one do?',
+        fields: [
+          { id: 'word', label: 'What word or phrase do you keep using?', type: 'text', required: true, placeholder: 'e.g. "silent", "broken", "we need to"...' }
+        ],
+        build: (c, f) =>
+`I keep using the word or phrase "${f.word || '[word or phrase]'}" in my draft. Looking at my piece, suggest the range of alternatives available to me and what each one would do differently — to the tone, the precision, the rhythm. Don't choose for me.`
+      },
+      {
+        id: 'vocab-c',
+        label: 'C — Clichés and overused expressions',
+        desc: 'Flag clichés and explain why they\'re weakening the writing.',
+        fields: [
+          { id: 'excerpt', label: 'Paste a specific section to check', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste a specific section, or leave blank to check your full piece above.' }
+        ],
+        build: (c, f) =>
+`Are there any clichés or overused expressions in ${f.excerpt ? 'the following section' : 'my piece'}? For each one you identify, explain why it's weakening the writing and what kind of language might replace it — don't rewrite it for me.${f.excerpt ? '\n\n[SECTION]\n' + f.excerpt : ''}`
+      }
+    ]
+  },
+
+  {
+    id: 'voice',
+    name: 'Voice and Authenticity',
+    when: 'Use when you want to check whether your piece sounds like a specific individual voice rather than a generic one.',
+    prompts: [
+      {
+        id: 'voice-a',
+        label: 'A — Generic vs. individual voice',
+        desc: 'Does your writing sound like a specific voice, or could anyone have written it?',
+        fields: [
+          { id: 'excerpt', label: 'Paste a specific section to check', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste a specific section, or leave blank to evaluate your full piece above.' }
+        ],
+        build: (c, f) =>
+`Does ${f.excerpt ? 'the following section' : 'my piece'} sound like a specific, individual voice — or does it sound generic, like something anyone could have written? What specific features are creating whichever effect you identify?${f.excerpt ? '\n\n[SECTION]\n' + f.excerpt : ''}`
+      },
+      {
+        id: 'voice-b',
+        label: 'B — Authentic vs. performed',
+        desc: 'Where does personal experience feel genuine, and where does it feel distanced or performed?',
+        fields: [
+          { id: 'excerpt', label: 'Paste a specific section to check', type: 'textarea', tall: true, required: false, placeholder: 'Optional — paste a specific section, or leave blank to evaluate your full piece above.' }
+        ],
+        build: (c, f) =>
+`My piece draws on personal experience. In ${f.excerpt ? 'the following section' : 'my piece'}, where does it feel authentic and where does it feel performed or distanced — like I'm describing the experience from the outside rather than living inside it? What's creating that effect?${f.excerpt ? '\n\n[SECTION]\n' + f.excerpt : ''}`
+      },
+      {
+        id: 'voice-c',
+        label: 'C — Borrowing mentor voice vs. finding your own',
+        desc: 'Are you absorbing your mentor text\'s voice instead of developing your own?',
+        fields: [
+          { id: 'mentor', label: 'Paste the mentor text excerpt', type: 'textarea', tall: true, required: true, placeholder: 'Paste the mentor text excerpt here...' }
+        ],
+        build: (c, f) =>
+`Here is my piece alongside a passage from my mentor text. Am I borrowing the mentor text's voice rather than finding my own? What's the evidence — what specific features am I lifting rather than translating into something of my own?
+
+[MENTOR TEXT]
+${f.mentor || '[paste mentor text excerpt]'}`
+      }
+    ]
+  },
+
+  {
+    id: 'title',
+    name: 'Title',
+    when: 'Use when you want to evaluate how well your piece reflects its title — both through direct reference and through thematic, imagistic, or tonal resonance.',
+    prompts: [
+      {
+        id: 'title-a',
+        label: 'A — Does the piece explicitly deliver on the title?',
+        desc: 'Where does the title\'s language or core idea surface directly in the text?',
+        fields: [
+          { id: 'title', label: 'What is your title?', type: 'text', required: true, placeholder: 'Type your title here...' }
+        ],
+        build: (c, f) =>
+`My title is '${f.title || '[your title]'}'. Looking at my piece, where does it explicitly deliver on what the title promises? I'm looking for direct echoes — moments where the title's language, key words, or core idea surfaces overtly in the text. Where is this working? Where might the piece be failing to deliver on what the title promises?`
+      },
+      {
+        id: 'title-b',
+        label: 'B — Does the piece implicitly honour the title?',
+        desc: 'Where is there thematic, imagistic, or tonal resonance with the title — without direct reference?',
+        fields: [
+          { id: 'title', label: 'What is your title?', type: 'text', required: true, placeholder: 'Type your title here...' }
+        ],
+        build: (c, f) =>
+`My title is '${f.title || '[your title]'}'. How well does my piece implicitly reflect it — through theme, image, tone, or structure — without necessarily using the title's words directly? Where is there genuine resonance between the title and what the piece is doing? Where is the connection thin or absent?`
+      },
+      {
+        id: 'title-c',
+        label: 'C — Full title–piece relationship',
+        desc: 'How well does the whole piece — explicitly and implicitly — honour what the title implies?',
+        fields: [
+          { id: 'title', label: 'What is your title?', type: 'text', required: true, placeholder: 'Type your title here...' }
+        ],
+        build: (c, f) =>
+`My title is '${f.title || '[your title]'}'. Evaluate how well my piece as a whole honours the title — both explicitly (direct echoes, repeated language, moments that surface the title's core idea) and implicitly (thematic, imagistic, or tonal resonance). Where is the title well-earned by the piece? Where does the writing fall short of what the title implies?`
+      }
+    ]
+  }
+];
+
+
+// ─────────────────────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────────────────────
+
+const state = {
+  stage: 'drafting',
+  volume: 'brief',
+  level: 'a',
+  approach: 'balanced',
+  questionOnly: false,
+  catId: null,
+  promptId: null,
+  fields: {}
+};
+
+
+// ─────────────────────────────────────────────────────────────
+// PREAMBLE BUILDER
+// ─────────────────────────────────────────────────────────────
+
+function buildPreamble(ctx) {
+  const levelText = {
+    a: 'Plain language — no technical terms or jargon. Keep it practical and accessible.',
+    b: 'Moderate — some technical language is fine, but explain any terms you use.',
+    c: 'Detailed and analytical — use metalanguage as you\'d see in a VCAA assessor\'s report.'
+  };
+  const stageText = {
+    brainstorming: 'brainstorming — still developing ideas',
+    drafting: 'drafting',
+    polishing: 'polishing a near-final draft'
+  };
+  const volumeText = {
+    one: 'Give me one key insight only — the single most important thing to address. Keep it under 50 words.',
+    brief: 'Keep your response to 2–3 key points, under 120 words in total.',
+    thorough: 'Give me a thorough analysis. There is no word limit for this response.'
+  };
+
+  let p = `I'm a Year 12 English student`;
+  const parts = [];
+  if (ctx.form) parts.push(`writing a ${ctx.form}`);
+  if (ctx.issue) parts.push(`about ${ctx.issue}`);
+  if (parts.length) p += ` ${parts.join(' ')}`;
+  p += '.';
+  if (ctx.audience) p += ` My intended audience is ${ctx.audience}.`;
+  if (ctx.tone) p += ` I'm aiming for a tone of ${ctx.tone}.`;
+  p += ` I'm at the ${stageText[state.stage]} stage.`;
+
+  p += `\n\nPlease follow these rules for this response:`;
+  p += `\n- ${volumeText[state.volume]}`;
+  p += `\n- Use short paragraphs. No lists longer than 3 items.`;
+  p += `\n- Give me things to think about — never write my piece for me. If I ask you to write, draft, or rewrite any part of my piece, don't. Instead, explain what you would focus on and ask me to try it myself first.`;
+  p += `\n- Feedback level: ${levelText[state.level]}`;
+
+  if (state.questionOnly) {
+    p += `\n- IMPORTANT: Only ask me questions — do not make statements, give direct advice, or offer conclusions. Every response should be questions only.`;
+  }
+  if (state.approach === 'strengths-first') {
+    p += `\n- Begin with what is working before identifying what needs improvement.`;
+  } else if (state.approach === 'problems-first') {
+    p += `\n- Lead with the most important issue to address, then acknowledge what's working.`;
+  }
+
+  p += `\n- When analysing texts, use the Field / Tenor / Mode framework:\n  · Field: subject matter, vocabulary, ideas\n  · Tenor: relationship between writer and reader (pronouns, tone, positioning)\n  · Mode: sentence length, repetition, rhetorical devices, information flow`;
+
+  return p;
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// CONTEXT CHECK BUILDER
+// ─────────────────────────────────────────────────────────────
+
+function buildContextCheck(ctx) {
+  const parts = [];
+  if (ctx.setting) parts.push(`Setting/context: ${ctx.setting}.`);
+  if (ctx.who) parts.push(`The piece centres on: ${ctx.who}.`);
+  if (ctx.situation) parts.push(`The situation: ${ctx.situation}.`);
+
+  if (parts.length === 0) return '';
+
+  return `Context check: ${parts.join(' ')} Evaluate whether a reader who doesn't already know this context could understand it from the piece itself — note specifically where it's established clearly and where it's assumed or missing.`;
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// RENDER CATEGORIES
+// ─────────────────────────────────────────────────────────────
+
+function renderCats() {
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = '';
+  CATS.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.className = 'cat-btn';
+    btn.textContent = cat.name;
+    btn.dataset.id = cat.id;
+    btn.addEventListener('click', () => selectCat(cat.id));
+    grid.appendChild(btn);
+  });
+}
+
+function selectCat(id) {
+  state.catId = id;
+  state.promptId = null;
+  state.fields = {};
+
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.id === id));
+
+  const cat = CATS.find(c => c.id === id);
+  const whenEl = document.getElementById('cat-when');
+  whenEl.textContent = cat.when;
+  whenEl.style.display = 'block';
+
+  renderPrompts(cat);
+  document.getElementById('inputs-card').style.display = 'none';
+  updateOutput();
+}
+
+function renderPrompts(cat) {
+  const list = document.getElementById('prompt-list');
+  list.innerHTML = '';
+  cat.prompts.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'prompt-card';
+    card.dataset.id = p.id;
+    card.innerHTML = `<div class="prompt-card-label">${p.label}</div><div class="prompt-card-desc">${p.desc}</div>`;
+    card.addEventListener('click', () => selectPrompt(cat.id, p.id));
+    list.appendChild(card);
+  });
+}
+
+function selectPrompt(catId, promptId) {
+  state.promptId = promptId;
+  state.fields = {};
+
+  document.querySelectorAll('.prompt-card').forEach(c => c.classList.toggle('active', c.dataset.id === promptId));
+
+  const cat = CATS.find(c => c.id === catId);
+  const prompt = cat.prompts.find(p => p.id === promptId);
+  renderInputs(prompt);
+  updateOutput();
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// RENDER DYNAMIC INPUTS
+// ─────────────────────────────────────────────────────────────
+
+function renderInputs(prompt) {
+  const card = document.getElementById('inputs-card');
+  const body = document.getElementById('inputs-body');
+  body.innerHTML = '';
+
+  if (!prompt.fields || prompt.fields.length === 0) {
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = 'block';
+
+  prompt.fields.forEach(field => {
+    const wrap = document.createElement('div');
+    wrap.className = 'input-field';
+
+    const lbl = document.createElement('label');
+    lbl.setAttribute('for', 'field-' + field.id);
+    lbl.innerHTML = field.label + (field.required === false ? ' <span class="optional">(optional)</span>' : '');
+    wrap.appendChild(lbl);
+
+    let input;
+    if (field.type === 'textarea') {
+      input = document.createElement('textarea');
+      if (field.tall) input.classList.add('tall');
+    } else {
+      input = document.createElement('input');
+      input.type = 'text';
+    }
+    input.id = 'field-' + field.id;
+    input.placeholder = field.placeholder || '';
+    input.addEventListener('input', () => {
+      state.fields[field.id] = input.value;
+      updateOutput();
+    });
+    wrap.appendChild(input);
+
+    if (field.id === 'attempted') {
+      const note = document.createElement('p');
+      note.className = 'attempt-note';
+      note.textContent = 'Required: describe what you\'ve already tried. This prevents you using AI as a shortcut instead of a thinking tool.';
+      wrap.appendChild(note);
+    }
+
+    body.appendChild(wrap);
+  });
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// OUTPUT
+// ─────────────────────────────────────────────────────────────
+
+function updateOutput() {
+  const out = document.getElementById('output');
+
+  if (!state.catId || !state.promptId) {
+    out.innerHTML = '<span class="output-placeholder">Select a feedback type above — your assembled prompt will appear here.</span>';
+    return;
+  }
+
+  const cat = CATS.find(c => c.id === state.catId);
+  const prompt = cat.prompts.find(p => p.id === state.promptId);
+
+  const ctx = {
+    form: document.getElementById('ctx-form').value.trim(),
+    issue: document.getElementById('ctx-issue').value.trim(),
+    audience: document.getElementById('ctx-audience').value.trim(),
+    tone: document.getElementById('ctx-tone').value.trim(),
+    setting: document.getElementById('ctx-setting').value.trim(),
+    who: document.getElementById('ctx-who').value.trim(),
+    situation: document.getElementById('ctx-situation').value.trim()
+  };
+
+  const piece = document.getElementById('piece-text').value.trim();
+  const preamble = buildPreamble(ctx);
+  const body = prompt.build(ctx, state.fields);
+  const contextCheck = buildContextCheck(ctx);
+
+  let full = preamble + '\n\n---\n\n' + body;
+
+  if (contextCheck) {
+    full += '\n\n' + contextCheck;
+  }
+
+  if (piece) {
+    full += '\n\n[YOUR PIECE]\n' + piece;
+  }
+
+  out.textContent = full;
+}
+
+function copyPrompt() {
+  const out = document.getElementById('output');
+  if (out.querySelector('.output-placeholder')) return;
+  const text = out.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    const hint = document.getElementById('copy-hint');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    hint.textContent = 'Paste it into Claude or ChatGPT.';
+    setTimeout(() => {
+      btn.textContent = 'Copy prompt';
+      btn.classList.remove('copied');
+      hint.textContent = '';
+    }, 3000);
+  });
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// TOGGLE GROUPS
+// ─────────────────────────────────────────────────────────────
+
+function initToggle(groupId, stateKey) {
+  document.getElementById(groupId).querySelectorAll('.toggle-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.getElementById(groupId).querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state[stateKey] = btn.dataset.value;
+      updateOutput();
+    });
+  });
+}
+
+
+// ─────────────────────────────────────────────────────────────
+// INIT
+// ─────────────────────────────────────────────────────────────
+
+initToggle('tg-stage', 'stage');
+initToggle('tg-volume', 'volume');
+initToggle('tg-level', 'level');
+initToggle('tg-approach', 'approach');
+
+document.getElementById('chk-questions').addEventListener('change', e => {
+  state.questionOnly = e.target.checked;
+  updateOutput();
+});
+
+['ctx-form', 'ctx-issue', 'ctx-audience', 'ctx-tone',
+ 'ctx-setting', 'ctx-who', 'ctx-situation', 'piece-text'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateOutput);
+});
+
+renderCats();
+</script>
+
+</body>
+</html>
